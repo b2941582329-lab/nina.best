@@ -34,7 +34,7 @@ internal static class EncryptBodyPatch
 /// - Watches live enemy count through Project.Ingame.CharacterGroup.CountOfAliveEnemies().
 /// - Optionally kills the process before the result request is sent when no target id is present.
 /// </summary>
-[BepInPlugin("abyss.sl", "Abyss SL", "1.9.171")]
+[BepInPlugin("abyss.sl", "Abyss SL", "1.9.172")]
 public class Plugin : BasePlugin
 {
     internal static ManualLogSource Logger;
@@ -173,7 +173,7 @@ public class Plugin : BasePlugin
         if (HideGameDuringBoot && !AutoPilot.IsTitleUiVisible())
             WindowRearranger.StartBootCloak();
 
-        Logger.LogInfo($"AbyssSL 1.9.171 loaded; dir={Dir}; enabled={Enabled}; kill={KillEnabled}; normalSl={NormalSlEnabled}; eliteSl={EliteSlEnabled}; autoClimb={AutoClimb}; autoResumeBattle={AutoResumeBattle}; autoTitleStart={AutoTitleStart}; autoRelaunch={AutoRelaunch}; autoNetworkRetry={AutoNetworkRetry}; networkRetryDelay={NetworkRetryDelay:F1}; titleLoadTimeout={TitleLoadTimeout:F0}; difficulty={NewAbyssDifficulty}; route={(PreferStrongEnemyRoute ? "strong" : "combat")}; dmmPlayUrl={DmmPlayUrl}; targets={string.Join(",", TargetIds)}");
+        Logger.LogInfo($"AbyssSL 1.9.172 loaded; dir={Dir}; enabled={Enabled}; kill={KillEnabled}; normalSl={NormalSlEnabled}; eliteSl={EliteSlEnabled}; autoClimb={AutoClimb}; autoResumeBattle={AutoResumeBattle}; autoTitleStart={AutoTitleStart}; autoRelaunch={AutoRelaunch}; autoNetworkRetry={AutoNetworkRetry}; networkRetryDelay={NetworkRetryDelay:F1}; titleLoadTimeout={TitleLoadTimeout:F0}; difficulty={NewAbyssDifficulty}; route={(PreferStrongEnemyRoute ? "strong" : "combat")}; dmmPlayUrl={DmmPlayUrl}; targets={string.Join(",", TargetIds)}");
         if (!Enabled) return;
 
         try
@@ -294,7 +294,7 @@ public class Plugin : BasePlugin
 
         NinaDesktopPet.Start(Dir, Logger);
 
-        WriteLog("=== AbyssSL 1.9.171 start, autoClimb=" + AutoClimb + ", autoResumeBattle=" + AutoResumeBattle + ", autoTitleStart=" + AutoTitleStart + ", autoRelaunch=" + AutoRelaunch + ", autoNetworkRetry=" + AutoNetworkRetry + ", networkRetryDelay=" + NetworkRetryDelay.ToString("F1") + ", titleLoadTimeout=" + TitleLoadTimeout.ToString("F0") + ", difficulty=" + NewAbyssDifficulty + ", route=" + (PreferStrongEnemyRoute ? "strong" : "combat") + ", normalSl=" + NormalSlEnabled + ", eliteSl=" + EliteSlEnabled + ", targets=" + string.Join(",", TargetIds) + " ===");
+        WriteLog("=== AbyssSL 1.9.172 start, autoClimb=" + AutoClimb + ", autoResumeBattle=" + AutoResumeBattle + ", autoTitleStart=" + AutoTitleStart + ", autoRelaunch=" + AutoRelaunch + ", autoNetworkRetry=" + AutoNetworkRetry + ", networkRetryDelay=" + NetworkRetryDelay.ToString("F1") + ", titleLoadTimeout=" + TitleLoadTimeout.ToString("F0") + ", difficulty=" + NewAbyssDifficulty + ", route=" + (PreferStrongEnemyRoute ? "strong" : "combat") + ", normalSl=" + NormalSlEnabled + ", eliteSl=" + EliteSlEnabled + ", targets=" + string.Join(",", TargetIds) + " ===");
     }
 
     private static void LoadConfig()
@@ -883,7 +883,7 @@ public class Plugin : BasePlugin
             bool hasTarget = TargetGainedThisBattle;
             if (!KillEnabled || !AutoClickEnabled || !IsCurrentSlEnabled())
             {
-                WriteLog($"BATTLE_COMPLETE target={hasTarget} pending kill=disabled");
+                WriteLog($"BATTLE_COMPLETE target={hasTarget} pending kill=disabled elite={CurrentFloorIsElite} normalSl={NormalSlEnabled} eliteSl={EliteSlEnabled} autoClick={AutoClickEnabled} kill={KillEnabled} special={EventSpecialBattleActive} damageTest={EventDamageTestActive}");
             }
             else if (hasTarget)
             {
@@ -980,7 +980,7 @@ public class Plugin : BasePlugin
                 }
             }
             bool hasTarget = matched.Count > 0 || TargetGainedThisBattle;
-            string line = $"DROP_BODY len={body.Length} stage_results={hasStageResults} drop_items={hasDropItems} ids={sorted.Count} mapped={mapped.Count} unknown={unknown.Count} target={hasTarget} gainTarget={TargetGainedThisBattle} matched=[{string.Join("|", matched.Take(10))}] list=[{string.Join(",", sorted.Take(50))}]";
+            string line = $"DROP_BODY len={body.Length} stage_results={hasStageResults} drop_items={hasDropItems} ids={sorted.Count} mapped={mapped.Count} unknown={unknown.Count} target={hasTarget} gainTarget={TargetGainedThisBattle} elite={CurrentFloorIsElite} eliteSl={EliteSlEnabled} matched=[{string.Join("|", matched.Take(10))}] list=[{string.Join(",", sorted.Take(50))}]";
             WriteLog(line);
             if (DumpBody)
                 File.AppendAllText(Path.Combine(Dir, "last_body.json"), DateTime.Now.ToString("HH:mm:ss ") + text + Environment.NewLine);
@@ -2166,8 +2166,14 @@ public class BattleMonitorBehaviour : UnityEngine.MonoBehaviour
             DropStatsTracker.SetActiveAbyss(nm.NetherType);
             var cur = nm.CurrentFloorModel;
             if (cur == null) return;
-            Plugin.CurrentFloorIsElite = cur.FloorType == Project.Master.NetherFloorType.BattleMiniBoss
-                || cur.FloorType == Project.Master.NetherFloorType.BattleBoss;
+            // While waiting for a selected battle floor to load, cur may still
+            // be the previous floor for one or more polls. Keep the flag that
+            // was set from the selected target instead of overwriting it.
+            if (!_waitingForBattle)
+            {
+                Plugin.CurrentFloorIsElite = cur.FloorType == Project.Master.NetherFloorType.BattleMiniBoss
+                    || cur.FloorType == Project.Master.NetherFloorType.BattleBoss;
+            }
             AutoPilot.LogNetherMap(nm.MapModel, cur);
 
             var sb = new StringBuilder();
@@ -2214,7 +2220,13 @@ public class BattleMonitorBehaviour : UnityEngine.MonoBehaviour
                 return;
             }
             _lastAutoBlock = null;
-            if (AutoPilot.IsBattleFloor(target.FloorType)) _waitingForBattle = true;
+            if (AutoPilot.IsBattleFloor(target.FloorType))
+            {
+                _waitingForBattle = true;
+                Plugin.CurrentFloorIsElite = AutoPilot.IsStrongEnemyFloor(target.FloorType);
+                Plugin.WriteLog("AUTO_FLOOR_STRONG target=L" + target.FloorLevel + "/I" + target.FloorIndex
+                    + " elite=" + Plugin.CurrentFloorIsElite);
+            }
             Plugin.ResetBattleTarget("floor_pick");
             // 新深渊的战斗发生在 Nether 场景里，不经过 BattleMonitor 的 BATTLE_START；
             // 每次选层时主动重置，避免 BattleResultRecorded 一直保持 true 导致后续掉落统计全部 duplicate_record。

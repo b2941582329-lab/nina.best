@@ -2,7 +2,7 @@
 
 > 一个面向《ドットアビスX》的非官方桌面宠物 + 深渊周回辅助插件。
 >
-> 当前发布版本：**1.9.171**
+> 当前发布版本：**1.9.172**
 >
 > 本项目是非官方、非商业的学习交流项目，与游戏官方及权利方无关。
 > 游戏名称、角色、剧情、图标、立绘等素材版权归原权利人所有。
@@ -13,8 +13,8 @@
 
 | 文件 | 内容 | 需要 BepInEx |
 |---|---|---|
-| `AbyssSL-1.9.171-with-BepInEx.zip` | 带 BepInEx 6.0.0-be.785 本体 + .NET 6 运行时（dotnet）+ 当前游戏 interop + AbyssSL 插件 + 妮娜桌宠 | 不需要，解压到游戏根目录 |
-| `AbyssSL-1.9.171-without-BepInEx.zip` | 只有 AbyssSL 插件 + 妮娜桌宠，不含 BepInEx 本体 | 需要，用户自行安装 BepInEx 6 IL2CPP |
+| `AbyssSL-1.9.172-with-BepInEx.zip` | 带 BepInEx 6.0.0-be.785 本体 + .NET 6 运行时（dotnet）+ 当前游戏 interop + AbyssSL 插件 + 妮娜桌宠 | 不需要，解压到游戏根目录 |
+| `AbyssSL-1.9.172-without-BepInEx.zip` | 只有 AbyssSL 插件 + 妮娜桌宠，不含 BepInEx 本体 | 需要，用户自行安装 BepInEx 6 IL2CPP |
 
 两版都不包含游戏本体；带 BepInEx 版里的 interop 与当前游戏版本绑定，游戏更新后可能需要重新生成。带 BepInEx 版必须保留根目录的 `dotnet/` 文件夹，否则 Doorstop 找不到 `dotnet\coreclr.dll`，BepInEx 不会加载。
 
@@ -27,7 +27,15 @@ https://github.com/b2941582329-lab/nina.best/releases/tag/v1.9.167
 上一版 **1.9.169** 的 Release 也保留，但存在“烧票确认被通用跳过误点”的问题，已标记为 Pre-release：
 https://github.com/b2941582329-lab/nina.best/releases/tag/v1.9.169
 
-## 1.9.171 更新摘要
+上一版 **1.9.171** 的 Release 也保留：
+https://github.com/b2941582329-lab/nina.best/releases/tag/v1.9.171
+
+## 1.9.172 更新摘要
+
+- 修复“只打强敌时不出目标也不 SL”：选层时立即按目标层设置强敌标记，等待战斗加载期间不再被上一层的当前楼层模型覆盖；
+- 增加 `AUTO_FLOOR_STRONG`、`BATTLE_COMPLETE` 和 `DROP_BODY` 的强敌/SL 判定日志，便于确认强敌层识别；
+- 保留 1.9.171 的烧票确认保护、顶层弹窗保护和恢复弹窗处理；
+- 保留 1.9.169 的战斗场景扫描跳过，继续修复战斗移动掉帧。
 
 - 修复通用跳过误点深渊烧票确认：已知弹窗优先走专用处理，`NetherSkipPopup` 只点“行わない”；
 - 未知弹窗只有在只有一个跳过按钮且没有取消、消耗提示时才会点跳过；
@@ -147,8 +155,10 @@ AbyssSL/
     AbyssSL-1.9.167-without-BepInEx.zip  上一版（保留）
     AbyssSL-1.9.169-with-BepInEx.zip     上一版（保留，Pre-release）
     AbyssSL-1.9.169-without-BepInEx.zip  上一版（保留，Pre-release）
-    AbyssSL-1.9.171-with-BepInEx.zip     带 BepInEx 本体版
-    AbyssSL-1.9.171-without-BepInEx.zip  仅插件 + 桌宠版
+    AbyssSL-1.9.171-with-BepInEx.zip     上一版（保留）
+    AbyssSL-1.9.171-without-BepInEx.zip  上一版（保留）
+    AbyssSL-1.9.172-with-BepInEx.zip     带 BepInEx 本体版
+    AbyssSL-1.9.172-without-BepInEx.zip  仅插件 + 桌宠版
 ```
 
 `runtime/items` 和 `runtime/nina` 是游戏衍生素材，版权归原权利人；仓库只用于学习交流和非商业分发。详见 `NOTICE.md`。

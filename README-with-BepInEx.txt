@@ -1,11 +1,11 @@
-妮娜的日常清扫 v1.9.171（带 BepInEx 版）
+妮娜的日常清扫 v1.9.172（带 BepInEx 版）
 ====================================
 
 这个包包含：
 - BepInEx 6.0.0-be.785 本体
 - .NET 6 运行时（dotnet 文件夹）
 - 当前游戏版本生成的 BepInEx/interop
-- AbyssSL 1.9.171 插件
+- AbyssSL 1.9.172 插件
 - 妮娜桌宠 NinaPet
 
 安装：

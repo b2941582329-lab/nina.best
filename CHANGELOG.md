@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.172
+
+- 修复只打强敌时不触发 SL：
+  - 选择强敌战斗层后立即设置当前战斗的强敌标记；
+  - 等待战斗加载期间不再用可能尚未更新的上一楼层模型覆盖该标记；
+  - `normalSlEnabled=false` 时强敌战斗仍按 `eliteSlEnabled` 正确判断。
+- 增加 `AUTO_FLOOR_STRONG`、`BATTLE_COMPLETE` 和 `DROP_BODY` 的强敌/SL 诊断字段，便于确认强敌识别和 kill 条件。
+
 ## 1.9.171
 
 - 修复通用 `PopupBase` 跳过误点深渊烧票确认：已知弹窗不再走通用跳过，`NetherSkipPopup` 只点“行わない”；
