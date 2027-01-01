@@ -356,7 +356,7 @@ namespace NinaPet
             _autoNetherPartyChallengeMenuItem = AddItem(automationMenu, "自动确认倍数界面：开", delegate { ToggleAutoNetherPartyChallenge(); });
             _autoRelaunchMenuItem = AddItem(automationMenu, "自动重启：开", delegate { ToggleAutoRelaunch(); });
             _autoNetworkRetryMenuItem = AddItem(automationMenu, "自动网络重试：开", delegate { ToggleAutoNetworkRetry(); });
-            _killMenuItem = AddItem(automationMenu, "无目标时退游戏：关", delegate { ToggleAutoKill(); });
+            _killMenuItem = AddItem(automationMenu, "启用 SL：关", delegate { ToggleAutoKill(); });
             var otherMenu = new MenuItem { Header = "其它" };
             menu.Items.Add(otherMenu);
             _newAbyssFloorCapMenuItem = AddItem(otherMenu, "新深渊连打层数上限：开", delegate { ToggleNewAbyssFloorCap(); });
@@ -1945,14 +1945,14 @@ namespace NinaPet
         private void RefreshAutoKillLabel()
         {
             if (_killMenuItem != null)
-            _killMenuItem.Header = ReadAutoClickConfigBool("kill", false) ? "无目标时退游戏：开" : "无目标时退游戏：关";
+            _killMenuItem.Header = ReadAutoClickConfigBool("kill", false) ? "启用 SL：开" : "启用 SL：关";
         }
 
         private void ToggleAutoKill()
         {
             bool enabled = ReadAutoClickConfigBool("kill", false);
             SetAutoEnterAbyssConfig("kill", !enabled);
-            if (_killMenuItem != null) _killMenuItem.Header = !enabled ? "无目标时退游戏：开" : "无目标时退游戏：关";
+            if (_killMenuItem != null) _killMenuItem.Header = !enabled ? "启用 SL：开" : "启用 SL：关";
             Log("kill enabled=" + (!enabled));
         }
 

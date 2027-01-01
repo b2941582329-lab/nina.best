@@ -50,9 +50,12 @@ namespace NinaPet
         private TextBox _targetInput;
         private TextBox _eliteTargetInput;
         private TextBox _exploreTargetInput;
-        private ScrollViewer _scroll;
+        private readonly List<ScrollViewer> _tabScrolls = new List<ScrollViewer>();
         private Border _ninaBackgroundLayer;
         private CheckBox _autoClimb;
+        private CheckBox _autoAbyssSkip;
+        private CheckBox _autoAbyssCodeNormal;
+        private CheckBox _autoAbyssCodeDebuff;
         private CheckBox _slNormal;
         private CheckBox _slElite;
         private CheckBox _routeCombatMax;
@@ -109,9 +112,9 @@ namespace NinaPet
             _itemsDir = Path.Combine(Path.GetDirectoryName(configPath), "items");
             _ninaDir = Path.Combine(Path.GetDirectoryName(configPath), "nina");
             Title = "Abyss SL 设置";
-            Width = 640;
-            Height = 600;
-            MinWidth = 560;
+            Width = 720;
+            Height = 640;
+            MinWidth = 640;
             MinHeight = 560;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Background = Bg;
@@ -208,7 +211,20 @@ namespace NinaPet
             DockPanel.SetDock(footer, Dock.Bottom);
             root.Children.Add(footer);
 
-            var body = new StackPanel();
+            var tabs = CreateTabControl();
+            var automationBody = AddTab(tabs, "自动化");
+            var abyssTabs = CreateTabControl();
+            tabs.Items.Add(new TabItem { Header = "深渊", Content = abyssTabs });
+            var abyssBody = AddTab(abyssTabs, "深渊设置");
+            var abyssSlTabs = CreateTabControl();
+            abyssTabs.Items.Add(new TabItem { Header = "深渊 SL", Content = abyssSlTabs });
+            var targetBody = AddTab(abyssSlTabs, "通用目标");
+            var oldAbyssBody = AddTab(abyssSlTabs, "老深渊");
+            var newAbyssBody = AddTab(abyssSlTabs, "新深渊");
+            var codeBody = AddTab(abyssTabs, "深渊代码");
+            var exploreBody = AddTab(tabs, "探索");
+            var timingBody = AddTab(tabs, "点击与网络");
+            var body = AddTab(tabs, "妮娜");
             body.Children.Add(Section("妮娜 Pet"));
             var ninaPanel = new WrapPanel();
             _showNinaPet = MakeCheck("启用妮娜 Pet（关闭后保留设置窗口和快捷键）", ninaPanel);
@@ -261,7 +277,6 @@ namespace NinaPet
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 6),
             });
-            body.Children.Add(Section("自动化"));
             var abyssExpander = new Expander
             {
                 Header = new TextBlock
@@ -278,7 +293,7 @@ namespace NinaPet
             };
             var abyssPanel = new StackPanel();
             abyssExpander.Content = abyssPanel;
-            body.Children.Add(abyssExpander);
+            targetBody.Children.Add(abyssExpander);
             abyssPanel.Children.Add(Section("普通战斗目标（Battle）"));
             abyssPanel.Children.Add(new TextBlock
             {
@@ -345,8 +360,8 @@ namespace NinaPet
             eliteAddRow.Children.Add(MakeButton("添加", delegate { AddEliteTargetFromInput(); }));
             abyssPanel.Children.Add(eliteAddRow);
 
-            abyssPanel.Children.Add(Section("选层路线"));
-            abyssPanel.Children.Add(new TextBlock
+            abyssBody.Children.Add(Section("选层路线"));
+            abyssBody.Children.Add(new TextBlock
             {
                 Text = "两个选项只能勾一个。强敌 = BattleMiniBoss + BattleBoss；强敌数量相同时再比较总战斗数，最后才避开宝箱。",
                 Foreground = Muted,
@@ -376,7 +391,7 @@ namespace NinaPet
                 if (!_loadingRouteMode && _routeCombatMax.IsChecked != true)
                     _routeStrongMax.IsChecked = true;
             };
-            abyssPanel.Children.Add(routePanel);
+            abyssBody.Children.Add(routePanel);
 
             var autoExpander = new Expander
             {
@@ -393,23 +408,38 @@ namespace NinaPet
                 Padding = new Thickness(4),
             };
             var autoPanel = new WrapPanel();
+            var abyssAutoPanel = new WrapPanel();
+            var slPanel = new WrapPanel();
             var otherPanel = new WrapPanel();
             _autoClickEnabled = MakeCheck("自动点击总开关（关闭后所有自动按钮都不点）", autoPanel);
             _autoClimb = MakeCheck("自动爬塔", autoPanel);
-            _autoBurnTickets = MakeCheck("自动烧票（门之钥继续）", autoPanel);
-            _autoEnterOldAbyss = MakeCheck("自动进老深渊（入口/电梯/结算返回）", autoPanel);
-            _autoEnterNewAbyss = MakeCheck("自动进新深渊（禁踏领域）", autoPanel);
-            _autoNavigateAbyssEntry = MakeCheck("自动前往深渊入口（主界面→任务→深渊）", autoPanel);
-            _autoNetherPartyChallenge = MakeCheck("自动确认编队挑战（倍数界面）", autoPanel);
             _autoResumeBattle = MakeCheck("自动恢复战斗", autoPanel);
             _autoTitleStart = MakeCheck("自动标题开始", autoPanel);
             _autoRelaunch = MakeCheck("自动重启", autoPanel);
             _autoNetworkRetry = MakeCheck("自动网络重试", autoPanel);
-            _kill = MakeCheck("无目标时退游戏（kill）", autoPanel);
-            _slNormal = MakeCheck("普通战斗 SL（关闭后普通关不出目标也不杀进程）", autoPanel);
-            _slElite = MakeCheck("强敌 SL（关闭后强敌/事件特殊战斗不杀进程）", autoPanel);
+            _autoBurnTickets = MakeCheck("自动烧票（门之钥继续）", abyssAutoPanel);
+            _autoAbyssSkip = MakeCheck("允许使用深渊跳过券（默认关闭）", abyssAutoPanel);
+            _autoEnterOldAbyss = MakeCheck("自动进老深渊（入口/电梯/结算返回）", abyssAutoPanel);
+            _autoEnterNewAbyss = MakeCheck("自动进新深渊（禁踏领域）", abyssAutoPanel);
+            _autoNavigateAbyssEntry = MakeCheck("自动前往深渊入口（主界面→任务→深渊）", abyssAutoPanel);
+            _autoNetherPartyChallenge = MakeCheck("自动确认编队挑战（倍数界面）", abyssAutoPanel);
+            _autoUseLostSignal = MakeCheck("失败时使用失落信号", abyssAutoPanel);
+            _kill = MakeCheck("启用 SL（无目标掉落时重开战斗）", slPanel);
+            _slNormal = MakeCheck("普通战斗 SL（关闭后普通关不出目标也不杀进程）", slPanel);
+            _slElite = MakeCheck("强敌 SL（关闭后强敌/事件特殊战斗不杀进程）", slPanel);
             autoExpander.Content = autoPanel;
-            abyssPanel.Children.Add(autoExpander);
+            automationBody.Children.Add(autoExpander);
+            abyssBody.Children.Add(Section("深渊自动化"));
+            abyssBody.Children.Add(abyssAutoPanel);
+            abyssBody.Children.Add(new TextBlock
+            {
+                Text = "深渊跳过券独立于奖励弹窗 Skip；关闭时自动取消，找不到取消按钮则停留等待手动处理。",
+                Foreground = Muted,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 6),
+            });
+            targetBody.Children.Insert(0, slPanel);
+            targetBody.Children.Insert(0, Section("SL 开关"));
             _autoSkipTitleMovie = MakeCheck("开局跳过主界面动画", otherPanel);
             _keepGameBehind = MakeCheck("游戏 / DMM 永久置底（始终压在窗口下方）", otherPanel);
             _hideGameDuringBoot = MakeCheck("启动白屏时把游戏移出屏幕", otherPanel);
@@ -428,14 +458,36 @@ namespace NinaPet
                 Padding = new Thickness(4),
             };
             otherExpander.Content = otherPanel;
-            abyssPanel.Children.Add(otherExpander);
+            automationBody.Children.Add(otherExpander);
 
-            abyssPanel.Children.Add(Section("新深渊（禁踏领域）"));
-            _newAbyssDifficulty = MakeNumberRow(abyssPanel, "难度（填游戏提供的整数）", "1");
-            _newAbyssFloorCapEnabled = MakeCheck("启用连打层数上限", abyssPanel);
-            _autoUseLostSignal = MakeCheck("失败时使用失落信号", abyssPanel);
-            _newAbyssFloorsPerRun = MakeNumberRow(abyssPanel, "连打层数（0=不限制）", "10");
-            abyssPanel.Children.Add(new TextBlock
+            codeBody.Children.Add(Section("普通深渊代码"));
+            var normalCodePanel = new WrapPanel();
+            _autoAbyssCodeNormal = MakeCheck("自动选择战斗力提升最大的代码", normalCodePanel);
+            codeBody.Children.Add(normalCodePanel);
+            codeBody.Children.Add(new TextBlock
+            {
+                Text = "读取每张代码卡显示的战力数值并选择最高项；关闭此选项时，普通代码弹窗会优先拒绝。",
+                Foreground = Muted,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 8),
+            });
+            codeBody.Children.Add(Section("Debuff 深渊代码"));
+            var debuffCodePanel = new WrapPanel();
+            _autoAbyssCodeDebuff = MakeCheck("自动选择自身 Debuff，避开怪物增益", debuffCodePanel);
+            codeBody.Children.Add(debuffCodePanel);
+            codeBody.Children.Add(new TextBlock
+            {
+                Text = "排除明确强化敌方或怪物的卡片，优先自身侵蚀和其他自身 Debuff；没有可识别卡片时停止自动领取。",
+                Foreground = Muted,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 8),
+            });
+
+            newAbyssBody.Children.Add(Section("新深渊（禁踏领域）"));
+            _newAbyssDifficulty = MakeNumberRow(newAbyssBody, "难度（填游戏提供的整数）", "1");
+            _newAbyssFloorCapEnabled = MakeCheck("启用连打层数上限", newAbyssBody);
+            _newAbyssFloorsPerRun = MakeNumberRow(newAbyssBody, "连打层数（0=不限制）", "10");
+            newAbyssBody.Children.Add(new TextBlock
             {
                 Text = "新深渊没有电梯：开始后先选难度，再编队出击。启用连打层数上限时，到达层数后会点返回重新开局；关闭后忽略该上限。",
                 Foreground = Muted,
@@ -443,10 +495,10 @@ namespace NinaPet
                 Margin = new Thickness(0, 4, 0, 0),
             });
 
-            abyssPanel.Children.Add(Section("老深渊（旧模式）"));
-            _oldAbyssFloorCapEnabled = MakeCheck("启用老深渊连打层数上限", abyssPanel);
-            _oldAbyssFloorsPerRun = MakeNumberRow(abyssPanel, "老深渊连打层数（相对起始层）", "10");
-            abyssPanel.Children.Add(new TextBlock
+            oldAbyssBody.Children.Add(Section("老深渊（旧模式）"));
+            _oldAbyssFloorCapEnabled = MakeCheck("启用老深渊连打层数上限", oldAbyssBody);
+            _oldAbyssFloorsPerRun = MakeNumberRow(oldAbyssBody, "老深渊连打层数（相对起始层）", "10");
+            oldAbyssBody.Children.Add(new TextBlock
             {
                 Text = "老深渊按选中的 checkpoint 起始层计算，到 Boss/checkpoint 续行点后返回；关闭后忽略该上限。",
                 Foreground = Muted,
@@ -454,28 +506,28 @@ namespace NinaPet
                 Margin = new Thickness(0, 4, 0, 0),
             });
 
-            abyssPanel.Children.Add(Section("点击间隔（秒）"));
-            _clickTitle = MakeNumberRow(abyssPanel, "自动标题开始", "1");
-            _clickFloor = MakeNumberRow(abyssPanel, "自动爬层 / 选层", "1");
-            _clickResume = MakeNumberRow(abyssPanel, "自动恢复战斗", "1");
-            _clickPopup = MakeNumberRow(abyssPanel, "自动弹窗 / 事件", "1");
-            _clickResult = MakeNumberRow(abyssPanel, "自动结果继续", "1");
-            _clickNetwork = MakeNumberRow(abyssPanel, "网络错误弹窗", "1");
-            abyssPanel.Children.Add(new TextBlock
+            timingBody.Children.Add(Section("点击间隔（秒）"));
+            _clickTitle = MakeNumberRow(timingBody, "自动标题开始", "1");
+            _clickFloor = MakeNumberRow(timingBody, "自动爬层 / 选层", "1");
+            _clickResume = MakeNumberRow(timingBody, "自动恢复战斗", "1");
+            _clickPopup = MakeNumberRow(timingBody, "自动弹窗 / 事件", "1");
+            _clickResult = MakeNumberRow(timingBody, "自动结果继续", "1");
+            _clickNetwork = MakeNumberRow(timingBody, "网络错误弹窗", "1");
+            timingBody.Children.Add(new TextBlock
             {
                 Text = "每个动作独立计时，最小值 0.1 秒。自动标题开始、自动爬层、恢复战斗、弹窗/事件、结果继续和网络弹窗分别使用上述间隔。",
                 Foreground = Muted,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 4, 0, 0),
             });
-            abyssPanel.Children.Add(Section("首次出现等待（秒）"));
-            _firstTitle = MakeNumberRow(abyssPanel, "自动标题开始首次等待", "1");
-            _firstFloor = MakeNumberRow(abyssPanel, "自动爬层 / 选层首次等待", "1");
-            _firstResume = MakeNumberRow(abyssPanel, "自动恢复战斗首次等待", "1");
-            _firstPopup = MakeNumberRow(abyssPanel, "自动弹窗 / 事件首次等待", "1");
-            _firstResult = MakeNumberRow(abyssPanel, "自动结果继续首次等待", "1");
-            _firstNetwork = MakeNumberRow(abyssPanel, "网络错误弹窗首次等待", "1");
-            abyssPanel.Children.Add(new TextBlock
+            timingBody.Children.Add(Section("首次出现等待（秒）"));
+            _firstTitle = MakeNumberRow(timingBody, "自动标题开始首次等待", "1");
+            _firstFloor = MakeNumberRow(timingBody, "自动爬层 / 选层首次等待", "1");
+            _firstResume = MakeNumberRow(timingBody, "自动恢复战斗首次等待", "1");
+            _firstPopup = MakeNumberRow(timingBody, "自动弹窗 / 事件首次等待", "1");
+            _firstResult = MakeNumberRow(timingBody, "自动结果继续首次等待", "1");
+            _firstNetwork = MakeNumberRow(timingBody, "网络错误弹窗首次等待", "1");
+            timingBody.Children.Add(new TextBlock
             {
                 Text = "按钮第一次出现后先等待该时间再点击；0 表示出现即按，只受点击间隔限制。",
                 Foreground = Muted,
@@ -499,7 +551,7 @@ namespace NinaPet
             };
             var exploreContent = new StackPanel();
             exploreExpander.Content = exploreContent;
-            body.Children.Add(exploreExpander);
+            exploreBody.Children.Add(exploreExpander);
             var exploreTogglePanel = new WrapPanel();
             _exploreSl = MakeCheck("启用探索关卡 SL（无目标就撤退重开）", exploreTogglePanel);
             exploreContent.Children.Add(exploreTogglePanel);
@@ -548,11 +600,11 @@ namespace NinaPet
                 Margin = new Thickness(0, 4, 0, 0),
             });
 
-            body.Children.Add(Section("网络与超时"));
-            _retryDelay = MakeNumberRow(body, "网络错误重试延迟（秒）", "15");
-            _titleTimeout = MakeNumberRow(body, "标题 / loading 超时（秒）", "90");
-            _titleFocusNudge = MakeNumberRow(body, "卡 loading 自动点击游戏（秒）", "20");
-            body.Children.Add(new TextBlock
+            timingBody.Children.Add(Section("网络与超时"));
+            _retryDelay = MakeNumberRow(timingBody, "网络错误重试延迟（秒）", "15");
+            _titleTimeout = MakeNumberRow(timingBody, "标题 / loading 超时（秒）", "90");
+            _titleFocusNudge = MakeNumberRow(timingBody, "卡 loading 自动点击游戏（秒）", "20");
+            timingBody.Children.Add(new TextBlock
             {
                 Text = "最小值：重试延迟 1 秒，超时 10 秒；自动点击为 0 表示关闭。修改网络项后立即生效。",
                 Foreground = Muted,
@@ -560,13 +612,7 @@ namespace NinaPet
                 TextWrapping = TextWrapping.Wrap,
             });
 
-            _scroll = new ScrollViewer
-            {
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Padding = new Thickness(0, 0, 10, 0),
-                Content = body,
-            };
-            root.Children.Add(_scroll);
+            root.Children.Add(tabs);
             return WrapWithNinaBackground(root);
         }
 
@@ -626,6 +672,42 @@ namespace NinaPet
                 _ninaBackgroundLayer.Visibility = _showNinaPet.IsChecked == true
                     ? Visibility.Visible
                     : Visibility.Collapsed;
+        }
+
+        private static TabControl CreateTabControl()
+        {
+            var tabs = new TabControl
+            {
+                Background = Bg,
+                BorderBrush = Panel,
+            };
+            var tabStyle = new Style(typeof(TabItem));
+            tabStyle.Setters.Add(new Setter(TabItem.BackgroundProperty, Panel));
+            tabStyle.Setters.Add(new Setter(TabItem.ForegroundProperty, Fg));
+            var selectedTab = new Trigger { Property = TabItem.IsSelectedProperty, Value = true };
+            selectedTab.Setters.Add(new Setter(TabItem.BackgroundProperty, Brushes.White));
+            selectedTab.Setters.Add(new Setter(TabItem.ForegroundProperty, Bg));
+            tabStyle.Triggers.Add(selectedTab);
+            tabs.Resources.Add(typeof(TabItem), tabStyle);
+            return tabs;
+        }
+
+        private StackPanel AddTab(TabControl tabs, string header)
+        {
+            var body = new StackPanel();
+            var scroll = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Padding = new Thickness(0, 4, 10, 0),
+                Content = body,
+            };
+            _tabScrolls.Add(scroll);
+            tabs.Items.Add(new TabItem
+            {
+                Header = header,
+                Content = scroll,
+            });
+            return body;
         }
 
         private TextBox MakeNumberRow(Panel parent, string label, string defaultValue)
@@ -761,10 +843,15 @@ namespace NinaPet
                 PopulateTargets(_targetList, _rows, _bagIds, ids, out _lensCheck);
                 PopulateTargets(_eliteTargetList, _eliteRows, _eliteBagIds, eliteIds, out _eliteLensCheck);
                 PopulateExploreTargets(exploreIds);
-                Dispatcher.BeginInvoke(new Action(delegate { _scroll.ScrollToTop(); }),
-                    System.Windows.Threading.DispatcherPriority.Loaded);
+                Dispatcher.BeginInvoke(new Action(delegate
+                {
+                    foreach (ScrollViewer scroll in _tabScrolls) scroll.ScrollToTop();
+                }), System.Windows.Threading.DispatcherPriority.Loaded);
                 _autoClimb.IsChecked = GetBool(dict, "autoClimb", true);
                 _autoBurnTickets.IsChecked = GetBool(dict, "autoBurnTickets", true);
+                _autoAbyssSkip.IsChecked = GetBool(dict, "autoAbyssSkip", false);
+                _autoAbyssCodeNormal.IsChecked = GetBool(dict, "autoAbyssCodeNormal", true);
+                _autoAbyssCodeDebuff.IsChecked = GetBool(dict, "autoAbyssCodeDebuff", true);
                 bool legacyEnterAbyss = GetBool(dict, "autoEnterAbyss", true);
                 _autoEnterOldAbyss.IsChecked = GetBool(dict, "autoEnterOldAbyss", legacyEnterAbyss);
                 _autoEnterNewAbyss.IsChecked = GetBool(dict, "autoEnterNewAbyss", legacyEnterAbyss);
@@ -935,6 +1022,9 @@ namespace NinaPet
                 catch { dict = new Dictionary<string, object>(); }
                 dict["autoClimb"] = _autoClimb.IsChecked == true;
                 dict["autoBurnTickets"] = _autoBurnTickets.IsChecked == true;
+                dict["autoAbyssSkip"] = _autoAbyssSkip.IsChecked == true;
+                dict["autoAbyssCodeNormal"] = _autoAbyssCodeNormal.IsChecked == true;
+                dict["autoAbyssCodeDebuff"] = _autoAbyssCodeDebuff.IsChecked == true;
                 dict["autoEnterOldAbyss"] = _autoEnterOldAbyss.IsChecked == true;
                 dict["autoEnterNewAbyss"] = _autoEnterNewAbyss.IsChecked == true;
                 dict["autoNavigateAbyssEntry"] = _autoNavigateAbyssEntry.IsChecked == true;

@@ -72,6 +72,9 @@ public class Plugin : BasePlugin
     internal static float PollInterval = 0.5f;
     internal static bool AutoClimb = true;
     internal static bool AutoBurnTickets = true;
+    internal static bool AutoAbyssSkip;
+    internal static bool AutoAbyssCodeNormal = true;
+    internal static bool AutoAbyssCodeDebuff = true;
     internal static bool AutoEnterAbyss = true;
     internal static bool AutoEnterOldAbyss = true;
     internal static bool AutoEnterNewAbyss = true;
@@ -302,7 +305,7 @@ public class Plugin : BasePlugin
         var p = Path.Combine(Dir, "config.json");
         if (!File.Exists(p))
         {
-            File.WriteAllText(p, "{\n  \"enabled\": true,\n  \"kill\": false,\n  \"autoClimb\": true,\n  \"autoBurnTickets\": true,\n  \"autoEnterAbyss\": true,\n  \"autoEnterOldAbyss\": true,\n  \"autoEnterNewAbyss\": true,\n  \"avoidSecretTreasure\": true,\n  \"autoNavigateAbyssEntry\": true,\n  \"autoNetherPartyChallenge\": true,\n  \"autoClickEnabled\": true,\n  \"newAbyssDifficulty\": 1,\n  \"newAbyssFloorsPerRun\": 10,\n  \"autoResumeBattle\": true,\n  \"autoTitleStart\": false,\n  \"autoSkipTitleMovie\": true,\n  \"autoRelaunch\": true,\n  \"autoNetworkRetry\": true,\n  \"networkRetryDelaySeconds\": 15.0,\n  \"titleLoadTimeoutSeconds\": 90.0,\n  \"titleFocusNudgeSeconds\": 20.0,\n  \"dmmPlayUrl\": \"dmmgameplayer://play/ACL/dotabyss_x_cl/cl/win\",\n  \"showNinaPet\": true,\n  \"ninaCloseWithGame\": false,\n  \"ninaSummonHotkey\": \"Ctrl+Alt+P\",\n  \"ninaScale\": 1.0,\n  \"inRunSl\": false,\n  \"slDelaySeconds\": 1.0,\n  \"targetContentIds\": [110001, 210324, 210334, 210325, 210335, 210326, 210336],\n  \"targetId\": 110001,\n  \"targetIds\": [],\n  \"exploreTargetContentIds\": [],\n  \"dumpBody\": false,\n  \"exploreProbe\": false,\n  \"exploreSl\": false,\n  \"exploreSlMaxAttempts\": 30,\n  \"keepGameBehind\": false,\n  \"hideGameDuringBoot\": false,\n  \"autoClickDelaySeconds\": 1.0,\n  \"clickDelayTitleSeconds\": 1.0,\n  \"clickDelayFloorSeconds\": 1.0,\n  \"clickDelayResumeSeconds\": 1.0,\n  \"clickDelayPopupSeconds\": 1.0,\n  \"clickDelayResultSeconds\": 1.0,\n  \"clickDelayNetworkSeconds\": 1.0,\n  \"clickDelayExploreSeconds\": 1.0,\n  \"firstClickDelayTitleSeconds\": 1.0,\n  \"firstClickDelayFloorSeconds\": 1.0,\n  \"firstClickDelayResumeSeconds\": 1.0,\n  \"firstClickDelayPopupSeconds\": 1.0,\n  \"firstClickDelayResultSeconds\": 1.0,\n  \"firstClickDelayNetworkSeconds\": 1.0,\n  \"firstClickDelayExploreSeconds\": 1.0,\n  \"captureErrorPopups\": false,\n  \"pollInterval\": 0.5\n}");
+            File.WriteAllText(p, "{\n  \"enabled\": true,\n  \"kill\": false,\n  \"autoClimb\": true,\n  \"autoBurnTickets\": true,\n  \"autoAbyssSkip\": false,\n  \"autoAbyssCodeNormal\": true,\n  \"autoAbyssCodeDebuff\": true,\n  \"autoEnterAbyss\": true,\n  \"autoEnterOldAbyss\": true,\n  \"autoEnterNewAbyss\": true,\n  \"avoidSecretTreasure\": true,\n  \"autoNavigateAbyssEntry\": true,\n  \"autoNetherPartyChallenge\": true,\n  \"autoClickEnabled\": true,\n  \"newAbyssDifficulty\": 1,\n  \"newAbyssFloorsPerRun\": 10,\n  \"autoResumeBattle\": true,\n  \"autoTitleStart\": false,\n  \"autoSkipTitleMovie\": true,\n  \"autoRelaunch\": true,\n  \"autoNetworkRetry\": true,\n  \"networkRetryDelaySeconds\": 15.0,\n  \"titleLoadTimeoutSeconds\": 90.0,\n  \"titleFocusNudgeSeconds\": 20.0,\n  \"dmmPlayUrl\": \"dmmgameplayer://play/ACL/dotabyss_x_cl/cl/win\",\n  \"showNinaPet\": true,\n  \"ninaCloseWithGame\": false,\n  \"ninaSummonHotkey\": \"Ctrl+Alt+P\",\n  \"ninaScale\": 1.0,\n  \"inRunSl\": false,\n  \"slDelaySeconds\": 1.0,\n  \"targetContentIds\": [110001, 210324, 210334, 210325, 210335, 210326, 210336],\n  \"targetId\": 110001,\n  \"targetIds\": [],\n  \"exploreTargetContentIds\": [],\n  \"dumpBody\": false,\n  \"exploreProbe\": false,\n  \"exploreSl\": false,\n  \"exploreSlMaxAttempts\": 30,\n  \"keepGameBehind\": false,\n  \"hideGameDuringBoot\": false,\n  \"autoClickDelaySeconds\": 1.0,\n  \"clickDelayTitleSeconds\": 1.0,\n  \"clickDelayFloorSeconds\": 1.0,\n  \"clickDelayResumeSeconds\": 1.0,\n  \"clickDelayPopupSeconds\": 1.0,\n  \"clickDelayResultSeconds\": 1.0,\n  \"clickDelayNetworkSeconds\": 1.0,\n  \"clickDelayExploreSeconds\": 1.0,\n  \"firstClickDelayTitleSeconds\": 1.0,\n  \"firstClickDelayFloorSeconds\": 1.0,\n  \"firstClickDelayResumeSeconds\": 1.0,\n  \"firstClickDelayPopupSeconds\": 1.0,\n  \"firstClickDelayResultSeconds\": 1.0,\n  \"firstClickDelayNetworkSeconds\": 1.0,\n  \"firstClickDelayExploreSeconds\": 1.0,\n  \"captureErrorPopups\": false,\n  \"pollInterval\": 0.5\n}");
             foreach (var id in DefaultTargets) TargetIds.Add(id);
             NormalTargetIds.Clear();
             EliteTargetIds.Clear();
@@ -392,6 +395,12 @@ public class Plugin : BasePlugin
                 AutoClimb = ac.GetBoolean();
             if (root.TryGetProperty("autoBurnTickets", out var abt) && (abt.ValueKind == JsonValueKind.True || abt.ValueKind == JsonValueKind.False))
                 AutoBurnTickets = abt.GetBoolean();
+            if (root.TryGetProperty("autoAbyssSkip", out var aas) && (aas.ValueKind == JsonValueKind.True || aas.ValueKind == JsonValueKind.False))
+                AutoAbyssSkip = aas.GetBoolean();
+            if (root.TryGetProperty("autoAbyssCodeNormal", out var aacn) && (aacn.ValueKind == JsonValueKind.True || aacn.ValueKind == JsonValueKind.False))
+                AutoAbyssCodeNormal = aacn.GetBoolean();
+            if (root.TryGetProperty("autoAbyssCodeDebuff", out var aacd) && (aacd.ValueKind == JsonValueKind.True || aacd.ValueKind == JsonValueKind.False))
+                AutoAbyssCodeDebuff = aacd.GetBoolean();
             if (root.TryGetProperty("autoEnterAbyss", out var aea) && (aea.ValueKind == JsonValueKind.True || aea.ValueKind == JsonValueKind.False))
             {
                 AutoEnterAbyss = aea.GetBoolean();
@@ -514,6 +523,7 @@ public class Plugin : BasePlugin
             string text = File.ReadAllText(p);
             using (JsonDocument.Parse(text)) { }
             LoadConfig();
+            WindowRearranger.Begin(KeepGameBehind);
             _configLastWriteUtc = info.LastWriteTimeUtc;
             _configLength = info.Length;
             WriteLog("CONFIG_RELOADED targets=" + string.Join(",", TargetIds) + " autoClimb=" + AutoClimb

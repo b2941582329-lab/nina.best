@@ -64,7 +64,6 @@ https://github.com/b2941582329-lab/nina.best/releases/tag/v1.9.169
 - 不自动分解装备；
 - 不自动出售物品；
 - 不自动强化、自动刷商店；
-- 不自动选择“最优深渊代码”；
 - 不把任何红装或稀有物品自动处理掉；
 - 不提供一键清日常。
 
@@ -80,6 +79,8 @@ https://github.com/b2941582329-lab/nina.best/releases/tag/v1.9.169
 | 自动进入老深渊 / 新深渊 | 有 | 自动化 / SL 设置 |
 | 自动选难度、编队确认 | 有 | 新深渊流程 |
 | 自动爬层、最优战斗路线 | 有 | 自动爬层 |
+| 深渊跳过券独立开关，默认取消 / 阻止自动确认 | 有 | SL 设置 → 深渊 |
+| 普通代码选最大战力提升，Debuff 代码选自身 Debuff | 有 | SL 设置 → 深渊 → 深渊代码 |
 | 新深渊 10 层连打 + 返回 | 有 | 其它 → 新深渊连打层数上限 |
 | 老深渊 checkpoint 相对连打 + 返回 | 有 | 其它 → 老深渊连打层数上限 |
 | 轮盘事件优先脱离 | 有 | 事件处理 |
@@ -787,7 +788,7 @@ ninaBubbleItemIds
 妮娜右键 → 其它
 ```
 
-SL 设置与游戏配置共用 `config.json`，Helper 写入后插件会重新加载。
+SL 设置与游戏配置共用 `config.json`，Helper 写入后插件会重新加载。设置窗口按自动化、深渊、探索、点击与网络、妮娜分页；深渊页内嵌深渊设置、深渊 SL、深渊代码三个子标签，深渊 SL 下再分通用目标、老深渊、新深渊。
 
 ### 依赖
 
@@ -909,6 +910,9 @@ Start-Process .\NinaPet.exe -ArgumentList '".\nina" ".\drop_stats.json" ".\nina_
 | `autoClickEnabled` | 自动点击总开关 |
 | `autoClimb` | 自动爬层 |
 | `autoBurnTickets` | 门之钥 / 续行弹窗是否自动继续 |
+| `autoAbyssSkip` | 是否允许使用深渊跳过券；默认关闭，关闭时取消或阻止自动确认 |
+| `autoAbyssCodeNormal` | 普通深渊代码是否自动选择战力提升最大的卡片 |
+| `autoAbyssCodeDebuff` | Debuff 代码是否自动选择自身 Debuff 并避开怪物增益 |
 | `autoEnterOldAbyss` | 自动进老深渊 |
 | `autoEnterNewAbyss` | 自动进新深渊 |
 | `autoNetherPartyChallenge` | 自动确认编队/倍数界面 |
@@ -923,7 +927,8 @@ Start-Process .\NinaPet.exe -ArgumentList '".\nina" ".\drop_stats.json" ".\nina_
 | `autoSkipTitleMovie` | 跳过标题动画 |
 | `autoRelaunch` | 自动重启 |
 | `autoNetworkRetry` | 网络错误自动重试 |
-| `kill` | 无目标时退游戏（受总开关约束） |
+| `keepGameBehind` | 游戏 / DMM 永久置底 |
+| `kill` | 启用 SL（无目标掉落时退游戏重开，受总开关约束） |
 | `inRunSl` | 局内 SL |
 | `exploreSl` | 探索 SL |
 | `showNinaPet` | 显示妮娜桌宠 |
